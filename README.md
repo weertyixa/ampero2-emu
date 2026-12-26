@@ -9,7 +9,7 @@ Full desktop emulator for **Hotone Ampero II (`MP-350 V1.4.0`)** and **Ampero II
 - **Low-latency Audio I/O**: ASIO & WASAPI support (44.1 / 48 / 96 kHz, down to 64 samples).
 - **VST3 Plugin**: Prebuilt `emu/vst3/build/Release/AmperoII.vst3` (+ `emu/vst3/install_vst3.bat`).
 - **Connectivity**: USB-MIDI bridge (compatible with official Hotone editor via `teVirtualMIDI` / `loopMIDI`), BLE GATT (`ampero2_ble.dll`), and Wi-Fi Remote (`http://127.0.0.1:8380`).
-- **WebView2 Launcher**: Pixel-art desktop console (`emu/launcher.py`) with firmware inspector, audio/MIDI configuration, and video splash intros.
+- **WebView2 Launcher**: Pixel-art English launcher (`emu/launcher.py`) focused on Ampero II / II Stage with firmware inspection, audio/MIDI configuration, and instant launch.
 
 ## Included Firmware & Warm-Boot Snapshots
 
@@ -37,12 +37,6 @@ python emu\run.py --model mp380         # Ampero II Stage (uses warm_boot.snap)
 python emu\run.py --model mp350         # Ampero II (uses warm_boot.snap)
 python emu\test_integration.py          # DSP + MCU + UI smoke test suite
 ```
-
-## Быстрый старт (RU)
-
-1. Установите зависимости: `pip install -r requirements.txt`
-2. Запустите `run_ampero2.bat` (или `python emu\launcher.py`).
-3. Прошивки Hotone и готовые тёплые снапшоты (`warm_boot.snap`) уже лежат в `firmware/` — старт занимает ~60 мс.
 
 ## Rebuilding Native C++ Targets
 

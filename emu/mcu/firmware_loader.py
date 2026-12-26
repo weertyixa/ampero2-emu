@@ -73,7 +73,7 @@ def _normalize_model(model_raw: str) -> tuple[str, bool, str]:
 
 def _parse_htfw_header(blob: bytes) -> dict:
     if len(blob) < 0x38 or blob[:4] != b"HTFW":
-        raise ValueError("Файл не является прошивкой Hotone HTFW (нет сигнатуры 'HTFW')")
+        raise ValueError("File is not a Hotone HTFW firmware image (missing 'HTFW' signature)")
     file_crc_be = struct.unpack_from(">H", blob, 4)[0]
     file_crc_le = struct.unpack_from("<H", blob, 4)[0]
     calc_crc = crc16_modbus_fast(blob[6:])
@@ -130,23 +130,23 @@ def _read_htfw_from_zip(zip_path: Path) -> tuple[bytes, str]:
                 if magic == b"HTFW":
                     rest = f.read()
                     return magic + rest, info.filename
-    raise ValueError(f"В архиве '{zip_path.name}' не найден .bin файл с заголовком HTFW")
+    raise ValueError(f"No .bin file with HTFW header found in archive '{zip_path.name}'")
 
 
 def inspect_firmware(path: str | Path, fw_root: Path = _DEFAULT_FW_ROOT) -> FirmwareInfo:
     """Quickly inspect a `.bin`, `.zip`, or unpacked firmware directory."""
     p = Path(path).expanduser()
     if not p.exists():
-        raise FileNotFoundError(f"Путь не найден: {p}")
+        raise FileNotFoundError(f"Path not found: {p}")
 
     if p.is_dir():
         hdr_path = p / "header.bin"
         sec00 = p / "sec_00.bin"
         if not hdr_path.is_file() or not sec00.is_file():
-            raise ValueError(f"В папке '{p}' отсутствуют header.bin и sec_00.bin")
+            raise ValueError(f"Directory '{p}' is missing header.bin and sec_00.bin")
         hdr = hdr_path.read_bytes()
         if hdr[:4] != b"HTFW":
-            raise ValueError(f"Некорректный header.bin в '{p}'")
+            raise ValueError(f"Invalid header.bin in '{p}'")
         model_raw = hdr[12:28].rstrip(b"\x00").decode("ascii", "replace").strip()
         ver_prefix = chr(hdr[28]) if 32 <= hdr[28] < 127 else "V"
         version = f"{ver_prefix}{hdr[29]}.{hdr[30]}.{hdr[31]}"
@@ -175,7 +175,7 @@ def inspect_firmware(path: str | Path, fw_root: Path = _DEFAULT_FW_ROOT) -> Firm
     suffix = p.suffix.lower()
     if suffix == ".zip":
         blob, inner_name = _read_htfw_from_zip(p)
-        extra_note = f"Из архива: {Path(inner_name).name}"
+        extra_note = f"From archive: {Path(inner_name).name}"
     else:
         blob = p.read_bytes()
         extra_note = ""
@@ -209,15 +209,15 @@ def split_sec00(sec00_path: Path, out_split_dir: Path) -> tuple[Path, Path]:
     """Split Hotone MIMXRT1052 `sec_00.bin` into ITCM Part 1 and SDRAM Part 2."""
     data = sec00_path.read_bytes()
     if len(data) < SEC00_HDR_SIZE:
-        raise ValueError(f"{sec00_path}: слишком маленький размер ({len(data)} B)")
+        raise ValueError(f"{sec00_path}: file too small ({len(data)} B)")
     h0, h1, h2, h3, m0, m1, m2 = struct.unpack_from("<7I", data, 0)
     if (m0, m1, m2) != SEC00_MAGIC:
-        raise ValueError(f"{sec00_path}: неверная сигнатура секции ({hex(m0)}, {hex(m1)}, {hex(m2)})")
+        raise ValueError(f"{sec00_path}: invalid section signature ({hex(m0)}, {hex(m1)}, {hex(m2)})")
     if h2 != h0 + h1:
-        raise ValueError(f"{sec00_path}: несовпадение смещения h2=0x{h2:X} != h0+h1=0x{h0 + h1:X}")
+        raise ValueError(f"{sec00_path}: offset mismatch h2=0x{h2:X} != h0+h1=0x{h0 + h1:X}")
     payload_end = SEC00_HDR_SIZE + h1 + h3
     if payload_end > len(data):
-        raise ValueError(f"{sec00_path}: данные выходят за границу файла")
+        raise ValueError(f"{sec00_path}: data exceeds file bounds")
 
     out_split_dir.mkdir(parents=True, exist_ok=True)
     part1_path = out_split_dir / "part1_itcm_00000000.bin"
@@ -299,7 +299,7 @@ def resolve_model_addrs(fw_dir: Path, model_id: str):
     if not part1_path.is_file():
         sec00 = fw_dir / "sec_00.bin"
         if not sec00.is_file():
-            raise FileNotFoundError(f"Отсутствует sec_00.bin в '{fw_dir}'")
+            raise FileNotFoundError(f"Missing sec_00.bin in '{fw_dir}'")
         split_sec00(sec00, fw_dir / "mcu_split")
 
     part1 = part1_path.read_bytes()
@@ -332,8 +332,8 @@ def resolve_model_addrs(fw_dir: Path, model_id: str):
     missing = [k for k in required if found.get(k) is None]
     if missing:
         raise ValueError(
-            f"Не удалось автоматически определить адреса хуков ({', '.join(missing)}) для '{fw_dir.name}'. "
-            "Проверьте совместимость версии прошивки."
+            f"Failed to auto-detect hook addresses ({', '.join(missing)}) for '{fw_dir.name}'. "
+            "Check firmware version compatibility."
         )
 
     cfg = ModelAddrs(
@@ -394,7 +394,7 @@ def prepare_firmware(
 
         rc = unpack_firmware(str(unpack_src), str(fw_dir))
         if rc != 0:
-            raise RuntimeError(f"Ошибка распаковки HTFW прошивки (код {rc})")
+            raise RuntimeError(f"HTFW firmware unpack failed (code {rc})")
     finally:
         if tmp_bin is not None and tmp_bin.exists():
             try:
