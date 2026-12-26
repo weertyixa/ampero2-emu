@@ -1,0 +1,63 @@
+{
+  "source_file": "MP-300_V2.5.0.bin",
+  "model": "MP-300",
+  "version": "V2.5.0",
+  "format_version": 1,
+  "total_file_size": 11874527,
+  "header_file_size": 11874527,
+  "whole_file_crc_be": "0x2683",
+  "whole_file_crc_le": "0x8326",
+  "whole_file_crc_calc": "0x2683",
+  "whole_file_crc_status": "BE OK",
+  "header_size": 120,
+  "packed_lzo1x": true,
+  "image_size": 16521972,
+  "decompressed_size": 16521972,
+  "sum_section_lengths": 16521972,
+  "sections": [
+    {
+      "index": 0,
+      "file": "sec_00.bin",
+      "tag": "0x00",
+      "flag": 0,
+      "flash_addr": "0x00000000",
+      "offset": 0,
+      "length": 4554752,
+      "crc16_modbus_be": "0x30c0",
+      "crc_ok": true
+    },
+    {
+      "index": 1,
+      "file": "sec_01.bin",
+      "tag": "0x01",
+      "flag": 0,
+      "flash_addr": "0x00000000",
+      "offset": 4554752,
+      "length": 246720,
+      "crc16_modbus_be": "0x0edb",
+      "crc_ok": true
+    },
+    {
+      "index": 2,
+      "file": "sec_02.bin",
+      "tag": "0x02",
+      "flag": 0,
+      "flash_addr": "0x00000000",
+      "offset": 4801472,
+      "length": 101376,
+      "crc16_modbus_be": "0x578e",
+      "crc_ok": true
+    },
+    {
+      "index": 3,
+      "file": "sec_10.bin",
+      "tag": "0x10",
+      "flag": 0,
+      "flash_addr": "0x00000000",
+      "offset": 4902848,
+      "length": 11619124,
+      "crc16_modbus_be": "0x7644",
+      "crc_ok": true
+    }
+  ]
+}

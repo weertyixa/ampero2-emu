@@ -1,0 +1,63 @@
+{
+  "source_file": "MP-350_V1.4.0.bin",
+  "model": "MP-350",
+  "version": "V1.4.0",
+  "format_version": 1,
+  "total_file_size": 11935925,
+  "header_file_size": 11935925,
+  "whole_file_crc_be": "0x5997",
+  "whole_file_crc_le": "0x9759",
+  "whole_file_crc_calc": "0x5997",
+  "whole_file_crc_status": "BE OK",
+  "header_size": 120,
+  "packed_lzo1x": true,
+  "image_size": 16576708,
+  "decompressed_size": 16576708,
+  "sum_section_lengths": 16576708,
+  "sections": [
+    {
+      "index": 0,
+      "file": "sec_00.bin",
+      "tag": "0x00",
+      "flag": 0,
+      "flash_addr": "0x00000000",
+      "offset": 0,
+      "length": 4583424,
+      "crc16_modbus_be": "0x3043",
+      "crc_ok": true
+    },
+    {
+      "index": 1,
+      "file": "sec_01.bin",
+      "tag": "0x01",
+      "flag": 0,
+      "flash_addr": "0x00000000",
+      "offset": 4583424,
+      "length": 246720,
+      "crc16_modbus_be": "0x0edb",
+      "crc_ok": true
+    },
+    {
+      "index": 2,
+      "file": "sec_02.bin",
+      "tag": "0x02",
+      "flag": 0,
+      "flash_addr": "0x00000000",
+      "offset": 4830144,
+      "length": 126976,
+      "crc16_modbus_be": "0x9c35",
+      "crc_ok": true
+    },
+    {
+      "index": 3,
+      "file": "sec_10.bin",
+      "tag": "0x10",
+      "flag": 0,
+      "flash_addr": "0x00000000",
+      "offset": 4957120,
+      "length": 11619588,
+      "crc16_modbus_be": "0x17d7",
+      "crc_ok": true
+    }
+  ]
+}

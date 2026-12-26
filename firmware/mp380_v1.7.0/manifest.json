@@ -1,0 +1,85 @@
+{
+  "source_file": "MP-380_V1.7.0.bin",
+  "model": "MP-380",
+  "version": "V1.7.0",
+  "format_version": 1,
+  "total_file_size": 13652741,
+  "header_file_size": 13652741,
+  "whole_file_crc_be": "0x8bae",
+  "whole_file_crc_le": "0xae8b",
+  "whole_file_crc_calc": "0x8bae",
+  "whole_file_crc_status": "BE OK",
+  "header_size": 152,
+  "packed_lzo1x": true,
+  "image_size": 18806444,
+  "decompressed_size": 18806444,
+  "sum_section_lengths": 18806444,
+  "sections": [
+    {
+      "index": 0,
+      "file": "sec_00.bin",
+      "tag": "0x00",
+      "flag": 0,
+      "flash_addr": "0x00000000",
+      "offset": 0,
+      "length": 4939776,
+      "crc16_modbus_be": "0x3cbe",
+      "crc_ok": true
+    },
+    {
+      "index": 1,
+      "file": "sec_01.bin",
+      "tag": "0x01",
+      "flag": 0,
+      "flash_addr": "0x00000000",
+      "offset": 4939776,
+      "length": 246720,
+      "crc16_modbus_be": "0x0edb",
+      "crc_ok": true
+    },
+    {
+      "index": 2,
+      "file": "sec_02.bin",
+      "tag": "0x02",
+      "flag": 0,
+      "flash_addr": "0x00000000",
+      "offset": 5186496,
+      "length": 128000,
+      "crc16_modbus_be": "0x0da1",
+      "crc_ok": true
+    },
+    {
+      "index": 3,
+      "file": "sec_10.bin",
+      "tag": "0x10",
+      "flag": 0,
+      "flash_addr": "0x00000000",
+      "offset": 5314496,
+      "length": 11619548,
+      "crc16_modbus_be": "0xe148",
+      "crc_ok": true
+    },
+    {
+      "index": 4,
+      "file": "sec_20.bin",
+      "tag": "0x20",
+      "flag": 0,
+      "flash_addr": "0x00000000",
+      "offset": 16934044,
+      "length": 219040,
+      "crc16_modbus_be": "0xe66e",
+      "crc_ok": true
+    },
+    {
+      "index": 5,
+      "file": "sec_21.bin",
+      "tag": "0x21",
+      "flag": 0,
+      "flash_addr": "0x00000000",
+      "offset": 17153084,
+      "length": 1653360,
+      "crc16_modbus_be": "0xbc73",
+      "crc_ok": true
+    }
+  ]
+}

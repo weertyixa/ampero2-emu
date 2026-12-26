@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMPERO // HEADRUSH — PIXEL EMU DECK</title>
+<style>
+  @font-face {
+    font-family: "PixelHead";
+    src: local("Press Start 2P"), local("Courier New");
+  }
+
+  :root {
+    --bg: #110f19;
+    --bg-grid: #181424;
+    --panel: #1b1829;
+    --panel-hi: #231f36;
+    --slot: #141220;
+    --border: #3c355c;
+    --border-hi: #5c528a;
+    --ink: #f4f1ea;
+    --ink-muted: #a69ec4;
+    --ink-dim: #6e678c;
+    --amber: #ffb84d;
+    --amber-dk: #b36b14;
+    --mint: #4ef2a1;
+    --mint-dk: #178a52;
+    --cyan: #5ec8ff;
+    --cyan-dk: #1d6d96;
+    --red: #ff4d6d;
+    --red-dk: #9e1e36;
+    --shadow: #07050c;
+  }
+
+  * {
+    box-sizing: border-box;
+    border-radius: 0 !important;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background:
+      linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px),
+      var(--bg);
+    background-size: 16px 16px;
+    color: var(--ink);
+    font-family: "Cascadia Mono", "Consolas", "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.35;
+    overflow: hidden;
+    image-rendering: pixelated;
+  }
+
+  /* CRT Scanline overlay for LCD & video splash */
+  .scanlines {
+    position: relative;
+  }
+  .scanlines::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.22) 3px,
+      rgba(0, 0, 0, 0.22) 4px
+    );
+    z-index: 2;
+  }
+
+  /* App shell */
+  .app {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    height: 100vh;
+    padding: 12px 14px 10px;
+    gap: 10px;
+  }
+
+  /* Top Hardware Bezel Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--panel);
+    border: 3px solid var(--border);
+    box-shadow: 4px 4px 0 var(--shadow), inset 0 2px 0 rgba(255,255,255,0.06);
+    padding: 8px 12px;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-title {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: var(--amber);
+    text-shadow: 2px 2px 0 var(--shadow);
+    text-transform: uppercase;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--ink-muted);
+    letter-spacing: 0.6px;
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .led-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    background: var(--slot);
+    border: 2px solid var(--border);
+    font-size: 11px;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+  }
+  .led {
+    width: 8px;
+    height: 8px;
+    display: inline-block;
+    background: var(--ink-dim);
+    border: 1px solid #000;
+  }
+  .led.on-mint { background: var(--mint); box-shadow: 0 0 6px var(--mint); }
+  .led.on-amber { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+  .led.on-red { background: var(--red); box-shadow: 0 0 6px var(--red); }
+
+  /* Cartridge Tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+  }
+  .tab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--panel);
+    border: 3px solid var(--border);
+    box-shadow: 3px 3px 0 var(--shadow);
+    color: var(--ink-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .tab:hover {
+    background: var(--panel-hi);
+    color: var(--ink);
+  }
+  .tab.active {
+    background: var(--amber);
+    color: #120e08;
+    border-color: #ffe0a3;
+    box-shadow: 3px 3px 0 var(--shadow), inset 0 -3px 0 var(--amber-dk);
+  }
+  .tab.active svg { filter: brightness(0.15); }
+  .tab-tag {
+    font-size: 10px;
+    padding: 1px 4px;
+    background: rgba(0,0,0,0.28);
+    color: inherit;
+  }
+  .tabs-spacer { flex: 1; }
+  .chk-inline {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--ink-muted);
+    cursor: pointer;
+    padding: 4px 6px;
+  }
+  .chk-inline input {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    background: var(--slot);
+    border: 2px solid var(--border-hi);
+    margin: 0;
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .chk-inline input:checked {
+    background: var(--mint);
+    border-color: #b7ffda;
+  }
+  .chk-inline input:checked::after {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 6px;
+    height: 6px;
+    background: #0d2b1c;
+  }
+
+  /* Main Deck Content */
+  .deck {
+    overflow-y: auto;
+    padding-right: 4px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .deck.hidden { display: none; }
+  .deck.single-col { grid-template-columns: 1.15fr 0.85fr; }
+  .deck::-webkit-scrollbar { width: 10px; }
+  .deck::-webkit-scrollbar-track { background: var(--slot); border: 2px solid var(--border); }
+  .deck::-webkit-scrollbar-thumb { background: var(--border-hi); border: 2px solid var(--slot); }
+
+  /* Hardware Module Card */
+  .card {
+    background: var(--panel);
+    border: 3px solid var(--border);
+    box-shadow: 4px 4px 0 var(--shadow), inset 0 2px 0 rgba(255,255,255,0.05);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card.full { grid-column: 1 / -1; }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 5px;
+    gap: 8px;
+  }
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: var(--amber);
+    text-transform: uppercase;
+  }
+  .card-code {
+    font-size: 10px;
+    color: var(--ink-dim);
+    background: var(--slot);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+  }
+
+  /* Retro LCD Box */
+  .lcd {
+    background: #0a1412;
+    border: 3px solid #264d44;
+    box-shadow: inset 0 2px 0 rgba(0,0,0,0.6), inset 0 0 12px rgba(78,242,161,0.08);
+    padding: 7px 10px;
+    font-size: 12px;
+    color: var(--mint);
+    position: relative;
+    overflow: hidden;
+  }
+  .lcd.amber {
+    background: #141008;
+    border-color: #5a4019;
+    color: var(--amber);
+    box-shadow: inset 0 2px 0 rgba(0,0,0,0.6), inset 0 0 12px rgba(255,184,77,0.08);
+  }
+  .lcd.red {
+    background: #170a0e;
+    border-color: #5c2030;
+    color: var(--red);
+  }
+  .lcd.cyan {
+    background: #08121a;
+    border-color: #1f4f6b;
+    color: var(--cyan);
+  }
+  .lcd-line { position: relative; z-index: 3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lcd-meta { font-size: 11px; color: #9adbc0; position: relative; z-index: 3; margin-top: 2px; }
+  .lcd.amber .lcd-meta { color: #e2be84; }
+
+  /* Form controls */
+  .field-row {
+    display: grid;
+    grid-template-columns: 118px 1fr;
+    align-items: center;
+    gap: 8px;
+  }
+  .field-row.wide-btn {
+    grid-template-columns: 118px 1fr auto;
+  }
+  .field-label {
+    font-size: 11px;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+  }
+
+  input[type="text"], select {
+    width: 100%;
+    height: 30px;
+    background: var(--slot);
+    color: var(--ink);
+    border: 2px solid var(--border-hi);
+    padding: 0 8px;
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+  }
+  input[type="text"]:focus, select:focus {
+    border-color: var(--amber);
+    background: #191529;
+  }
+  select option { background: #181426; color: var(--ink); }
+
+  /* Segmented pixel buttons */
+  .seg {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .seg-btn {
+    flex: 1;
+    min-width: 58px;
+    padding: 5px 7px;
+    background: var(--slot);
+    border: 2px solid var(--border);
+    color: var(--ink-muted);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--shadow);
+    text-align: center;
+  }
+  .seg-btn:hover { background: var(--panel-hi); color: var(--ink); }
+  .seg-btn.active {
+    background: var(--mint);
+    color: #092114;
+    border-color: #b7ffda;
+    box-shadow: 2px 2px 0 var(--shadow), inset 0 -2px 0 var(--mint-dk);
+  }
+  .seg-btn.active.amber-sel {
+    background: var(--amber);
+    color: #1c1104;
+    border-color: #ffe2ad;
+    box-shadow: 2px 2px 0 var(--shadow), inset 0 -2px 0 var(--amber-dk);
+  }
+
+  /* Tactile Pixel Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 10px;
+    background: var(--panel-hi);
+    color: var(--ink);
+    border: 2px solid var(--border-hi);
+    box-shadow: 3px 3px 0 var(--shadow), inset 0 -2px 0 rgba(0,0,0,0.35);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: #302a49; border-color: var(--amber); }
+  .btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--shadow); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn-play {
+    height: 40px;
+    padding: 0 22px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    background: var(--mint);
+    color: #071e12;
+    border: 3px solid #c5ffe2;
+    box-shadow: 4px 4px 0 var(--shadow), inset 0 -4px 0 var(--mint-dk);
+  }
+  .btn-play:hover:not(:disabled) { background: #6df8b4; border-color: #ffffff; }
+  .btn-stop {
+    height: 40px;
+    padding: 0 16px;
+    font-size: 12px;
+    font-weight: 800;
+    background: var(--red);
+    color: #1c0509;
+    border: 3px solid #ff9eb0;
+    box-shadow: 4px 4px 0 var(--shadow), inset 0 -4px 0 var(--red-dk);
+  }
+  .btn-stop:hover:not(:disabled) { background: #ff6984; }
+
+  .btn-amber {
+    background: var(--amber);
+    color: #191003;
+    border-color: #ffe3b0;
+    box-shadow: 3px 3px 0 var(--shadow), inset 0 -2px 0 var(--amber-dk);
+  }
+  .btn-amber:hover:not(:disabled) { background: #ffc873; }
+
+  /* Bottom Footer Action Bar */
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--panel);
+    border: 3px solid var(--border);
+    box-shadow: 4px 4px 0 var(--shadow);
+    padding: 8px 12px;
+  }
+  .status-box {
+    flex: 1;
+    min-width: 0;
+  }
+  .footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* HeadRush Cartridge Banner */
+  .hr-hero {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    background: linear-gradient(90deg, #1b172c 0%, #24192a 100%);
+    border: 2px solid var(--border-hi);
+  }
+  .hr-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .stat-tile {
+    background: var(--slot);
+    border: 2px solid var(--border);
+    padding: 8px 10px;
+  }
+  .stat-k { font-size: 10px; color: var(--ink-dim); text-transform: uppercase; }
+  .stat-v { font-size: 13px; color: var(--mint); font-weight: 700; margin-top: 2px; }
+  .stat-v.amber { color: var(--amber); }
+
+  /* Video Splash Overlays */
+  .splash-overlay {
+    position: fixed;
+    inset: 0;
+    background: #07050c;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+    transition: opacity 0.28s steps(4);
+  }
+  .splash-overlay.hidden {
+    display: none;
+    opacity: 0;
+  }
+  .splash-frame {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #07050c;
+    overflow: hidden;
+  }
+  .splash-video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+  }
+  .splash-hud-top {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    background: rgba(17, 15, 25, 0.85);
+    border: 2px solid var(--amber);
+    box-shadow: 3px 3px 0 #000;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--amber);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .splash-hud-bottom {
+    position: absolute;
+    bottom: 16px;
+    right: 18px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .splash-tip {
+    font-size: 11px;
+    color: var(--ink-muted);
+    background: rgba(17, 15, 25, 0.82);
+    border: 2px solid var(--border);
+    padding: 6px 9px;
+  }
+  .splash-progress {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: #1a1626;
+    z-index: 10;
+  }
+  .splash-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--amber);
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== STARTUP & LAUNCH VIDEO SPLASH ==================== -->
+<div id="splashOverlay" class="splash-overlay scanlines">
+  <div class="splash-frame">
+    <div class="splash-hud-top">
+      <span class="led on-amber"></span>
+      <span id="splashTitle">ЗАГРУЗКА // EMU DECK</span>
+    </div>
+    <video id="splashVideo" class="splash-video" playsinline preload="auto"></video>
+    <div class="splash-hud-bottom">
+      <button id="btnUnmute" class="btn btn-amber" style="display:none;" onclick="unmuteSplash()">
+        🔊 ВКЛ ЗВУК
+      </button>
+      <span class="splash-tip" id="splashHint">КЛИК / ESC — ПРОПУСТИТЬ</span>
+      <button class="btn" onclick="skipSplash()">ПРОПУСТИТЬ ▶▶</button>
+    </div>
+    <div class="splash-progress">
+      <div id="splashProgressBar" class="splash-progress-bar"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MAIN PIXEL HARDWARE DECK ==================== -->
+<div class="app">
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <!-- Pixel Pedalboard Icon -->
+      <svg width="36" height="28" viewBox="0 0 18 14" shape-rendering="crispEdges">
+        <rect x="0" y="1" width="18" height="12" fill="#07050c"/>
+        <rect x="1" y="2" width="16" height="10" fill="#2c2644"/>
+        <rect x="2" y="3" width="14" height="5" fill="#0a1412"/>
+        <rect x="3" y="4" width="6" height="1" fill="#4ef2a1"/>
+        <rect x="3" y="6" width="10" height="1" fill="#ffb84d"/>
+        <rect x="13" y="4" width="2" height="1" fill="#ff4d6d"/>
+        <rect x="3" y="9" width="2" height="2" fill="#f4f1ea"/>
+        <rect x="8" y="9" width="2" height="2" fill="#4ef2a1"/>
+        <rect x="13" y="9" width="2" height="2" fill="#f4f1ea"/>
+      </svg>
+      <div>
+        <div class="brand-title">EMU DECK // FX CONSOLE</div>
+        <div class="brand-sub">HOTONE AMPERO II • HEADRUSH PEDALBOARD • VALETON GP-150 • GP-200</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="led-pill">
+        <span id="ledProc" class="led"></span>
+        <span id="lblProcState">ОЖИДАНИЕ</span>
+      </div>
+      <button class="btn" onclick="replayLauncherIntro()" title="Повторить заставку">
+        ▶ ИНТРО
+      </button>
+    </div>
+  </header>
+
+  <!-- CARTRIDGE TABS -->
+  <nav class="tabs">
+    <button id="tabAmpero" class="tab active" onclick="switchTab('ampero')">
+      <svg width="16" height="16" viewBox="0 0 8 8" shape-rendering="crispEdges">
+        <rect x="0" y="1" width="8" height="6" fill="#4ef2a1"/>
+        <rect x="1" y="2" width="6" height="2" fill="#0a1412"/>
+        <rect x="2" y="5" width="1" height="1" fill="#0a1412"/>
+        <rect x="5" y="5" width="1" height="1" fill="#0a1412"/>
+      </svg>
+      AMPERO II / STAGE
+      <span class="tab-tag">RT1052</span>
+    </button>
+    <button id="tabHeadrush" class="tab" onclick="switchTab('headrush')">
+      <svg width="16" height="16" viewBox="0 0 8 8" shape-rendering="crispEdges">
+        <rect x="0" y="1" width="8" height="6" fill="#ff4d6d"/>
+        <rect x="1" y="2" width="6" height="2" fill="#170a0e"/>
+        <rect x="1" y="5" width="2" height="1" fill="#ffb84d"/>
+        <rect x="5" y="5" width="2" height="1" fill="#ffb84d"/>
+      </svg>
+      HEADRUSH PEDALBOARD
+      <span class="tab-tag">ARMv7</span>
+    </button>
+    <button id="tabGp150" class="tab" onclick="switchTab('gp150')">
+      VALETON GP-150
+      <span class="tab-tag">RT1064</span>
+    </button>
+    <button id="tabGp200" class="tab" onclick="switchTab('gp200')">
+      VALETON GP-200
+      <span class="tab-tag">305 FX</span>
+    </button>
+    <div class="tabs-spacer"></div>
+    <label class="chk-inline">
+      <input type="checkbox" id="chkSkipIntro">
+      БЕЗ ВИДЕО-ИНТРО
+    </label>
+  </nav>
+
+  <!-- TAB 1: HOTONE AMPERO II / STAGE -->
+  <main id="deckAmpero" class="deck">
+    <!-- 01. FIRMWARE -->
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">
+          <svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges">
+            <rect x="1" y="0" width="5" height="7" fill="#ffb84d"/>
+            <rect x="2" y="1" width="3" height="2" fill="#141220"/>
+            <rect x="2" y="4" width="3" height="2" fill="#4ef2a1"/>
+          </svg>
+          ПРОШИВКА .BIN / .ZIP
+        </span>
+        <span class="card-code">SLOT 01</span>
+      </div>
+
+      <div class="field-row">
+        <span class="field-label">Найденные</span>
+        <select id="selFwPreset" onchange="onSelectFwPreset()"></select>
+      </div>
+      <div class="field-row wide-btn">
+        <span class="field-label">Файл образа</span>
+        <input type="text" id="inpFwPath" placeholder="Путь к .bin / .zip..." oninput="scheduleInspect()">
+        <button class="btn" onclick="browseFile('firmware')">ОБЗОР</button>
+      </div>
+      <div id="lcdFw" class="lcd scanlines">
+        <div class="lcd-line">ПРОВЕРКА ПРОШИВКИ...</div>
+        <div class="lcd-meta">CRC32 • МОДЕЛЬ • ВЕРСИЯ</div>
+      </div>
+
+      <div class="field-row">
+        <span class="field-label">Модель</span>
+        <div class="seg" id="segModel">
+          <button class="seg-btn active" data-val="auto" onclick="setSeg('model','auto')">АВТО</button>
+          <button class="seg-btn" data-val="mp380" onclick="setSeg('model','mp380')">MP-380</button>
+          <button class="seg-btn" data-val="mp350" onclick="setSeg('model','mp350')">MP-350</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02. CPU / MCU MODE -->
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">
+          <svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges">
+            <rect x="1" y="1" width="5" height="5" fill="#5ec8ff"/>
+            <rect x="2" y="2" width="3" height="3" fill="#141220"/>
+            <rect x="0" y="2" width="1" height="1" fill="#ffb84d"/>
+            <rect x="0" y="4" width="1" height="1" fill="#ffb84d"/>
+            <rect x="6" y="2" width="1" height="1" fill="#ffb84d"/>
+            <rect x="6" y="4" width="1" height="1" fill="#ffb84d"/>
+          </svg>
+          РЕЖИМ MCU + DSP
+        </span>
+        <span class="card-code">SLOT 02</span>
+      </div>
+
+      <div class="field-row">
+        <span class="field-label">Режим</span>
+        <div class="seg" id="segRunMode">
+          <button class="seg-btn active" data-val="live" onclick="setSeg('run_mode','live')">LIVE MCU</button>
+          <button class="seg-btn" data-val="fast" onclick="setSeg('run_mode','fast')">FAST 60</button>
+          <button class="seg-btn" data-val="dsp_only" onclick="setSeg('run_mode','dsp_only')">DSP ONLY</button>
+        </div>
+      </div>
+      <div class="field-row">
+        <span class="field-label">SysTick</span>
+        <select id="selSystick">
+          <option value="20000">20 000 — Оптимально</option>
+          <option value="15000">15 000 — Макс. отклик</option>
+          <option value="30000">30 000 — Макс. MIPS</option>
+          <option value="50000">50 000 — Эконом CPU</option>
+        </select>
+      </div>
+      <div class="grid-2" style="padding-top:4px;">
+        <label class="chk-inline">
+          <input type="checkbox" id="chkWarmSnap" checked>
+          БЫСТРЫЙ СТАРТ (SNAP ~60мс)
+        </label>
+        <label class="chk-inline">
+          <input type="checkbox" id="chkCloseOnLaunch">
+          ЗАКРЫТЬ ЛАУНЧЕР
+        </label>
+      </div>
+      <div class="lcd amber scanlines">
+        <div class="lcd-line" id="lcdModeHint">LIVE: родной экран 60 FPS + USB-MIDI + SHARC IPC</div>
+        <div class="lcd-meta">DLY: StereoDelay 4.05с • 26 dubshift • 3728 IR</div>
+      </div>
+    </section>
+
+    <!-- 03. AUDIO I/O -->
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">
+          <svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges">
+            <rect x="0" y="2" width="2" height="3" fill="#4ef2a1"/>
+            <rect x="2" y="1" width="2" height="5" fill="#4ef2a1"/>
+            <rect x="5" y="1" width="1" height="1" fill="#ffb84d"/>
+            <rect x="6" y="2" width="1" height="3" fill="#ffb84d"/>
+            <rect x="5" y="5" width="1" height="1" fill="#ffb84d"/>
+          </svg>
+          АУДИО / ASIO / WASAPI
+        </span>
+        <button class="btn" style="height:22px;font-size:10px;" onclick="refreshAudio()">ОБНОВИТЬ</button>
+      </div>
+
+      <div class="field-row">
+        <span class="field-label">Бэкенд</span>
+        <div class="seg" id="segAudio">
+          <button class="seg-btn active" data-val="auto" onclick="setSeg('audio_mode','auto')">АВТО</button>
+          <button class="seg-btn" data-val="asio" onclick="setSeg('audio_mode','asio')">ASIO</button>
+          <button class="seg-btn" data-val="wasapi" onclick="setSeg('audio_mode','wasapi')">WASAPI</button>
+          <button class="seg-btn" data-val="none" onclick="setSeg('audio_mode','none')">ТИХО</button>
+        </div>
+      </div>
+      <div class="field-row">
+        <span class="field-label">ASIO драйвер</span>
+        <select id="selAsioDriver"></select>
+      </div>
+      <div class="field-row">
+        <span class="field-label">Вход ASIO</span>
+        <select id="selAsioInMode">
+          <option value="0">0 — Авто (моно → стерео)</option>
+          <option value="1">1 — Вход 1 (Гитарный Ch1)</option>
+          <option value="2">2 — Вход 2 (Ch2)</option>
+          <option value="3">3 — Стерео (Ch1 + Ch2)</option>
+        </select>
+      </div>
+      <div class="grid-2">
+        <div class="field-row" style="grid-template-columns:74px 1fr;">
+          <span class="field-label">Частота</span>
+          <select id="selSr">
+            <option value="44100">44100 Hz</option>
+            <option value="48000" selected>48000 Hz</option>
+            <option value="96000">96000 Hz</option>
+          </select>
+        </div>
+        <div class="field-row" style="grid-template-columns:74px 1fr;">
+          <span class="field-label">Буфер</span>
+          <select id="selBlock">
+            <option value="64">64 smp</option>
+            <option value="128" selected>128 smp</option>
+            <option value="256">256 smp</option>
+            <option value="512">512 smp</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field-row" style="grid-template-columns:64px 1fr;">
+          <span class="field-label">WASAPI IN</span>
+          <select id="selWasapiIn"></select>
+        </div>
+        <div class="field-row" style="grid-template-columns:64px 1fr;">
+          <span class="field-label">OUT</span>
+          <select id="selWasapiOut"></select>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04. IR / NAM / TEST DI -->
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">
+          <svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges">
+            <rect x="0" y="3" width="1" height="1" fill="#4ef2a1"/>
+            <rect x="1" y="2" width="1" height="3" fill="#4ef2a1"/>
+            <rect x="2" y="0" width="1" height="7" fill="#ffb84d"/>
+            <rect x="3" y="2" width="1" height="3" fill="#4ef2a1"/>
+            <rect x="4" y="1" width="1" height="5" fill="#5ec8ff"/>
+            <rect x="5" y="3" width="2" height="1" fill="#4ef2a1"/>
+          </svg>
+          ЗАГРУЗКА IR / NAM
+        </span>
+        <span class="card-code">SLOT 04</span>
+      </div>
+
+      <div class="field-row wide-btn">
+        <span class="field-label">Кабинет IR</span>
+        <input type="text" id="inpIrPath" placeholder="Необязательный .wav импульс...">
+        <button class="btn" onclick="browseFile('ir')">WAV</button>
+      </div>
+      <div class="field-row wide-btn">
+        <span class="field-label">NAM модель</span>
+        <input type="text" id="inpNamPath" placeholder="Необязательный .nam / .json...">
+        <button class="btn" onclick="browseFile('nam')">NAM</button>
+      </div>
+      <label class="chk-inline">
+        <input type="checkbox" id="chkTestDi">
+        АВТО-ВКЛЮЧИТЬ ТЕСТОВЫЙ DI РИФФ ПРИ ЗАПУСКЕ
+      </label>
+
+      <div class="card-head" style="margin-top:4px;">
+        <span class="card-title" style="color:var(--cyan);">
+          <svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges">
+            <rect x="1" y="1" width="5" height="5" fill="#5ec8ff"/>
+            <rect x="2" y="2" width="1" height="1" fill="#08121a"/>
+            <rect x="4" y="2" width="1" height="1" fill="#08121a"/>
+            <rect x="3" y="4" width="1" height="1" fill="#08121a"/>
+          </svg>
+          СВЯЗЬ / VST3 / AMPERO II.EXE
+        </span>
+        <button class="btn" style="height:22px;font-size:10px;" onclick="refreshMidi()">MIDI</button>
+      </div>
+
+      <div class="grid-3">
+        <label class="chk-inline"><input type="checkbox" id="chkMidi">USB-MIDI</label>
+        <label class="chk-inline"><input type="checkbox" id="chkBle" checked>BLE GATT</label>
+        <label class="chk-inline"><input type="checkbox" id="chkWifi" checked>WI-FI</label>
+      </div>
+      <div id="lcdMidi" class="lcd cyan scanlines">
+        <div class="lcd-line" id="lblMidiStatus">ПРОВЕРКА MIDI...</div>
+      </div>
+      <div class="grid-3">
+        <button class="btn" onclick="installVst3()">VST3</button>
+        <button class="btn" onclick="openWifi()">WI-FI :8380</button>
+        <button class="btn" onclick="openLoopMidi()">LOOPMIDI</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- TAB 2: HEADRUSH PEDALBOARD v2.7 -->
+  <main id="deckHeadrush" class="deck single-col hidden">
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title" style="color:var(--red);">
+          HEADRUSH PEDALBOARD v2.7 // QEMU ARMv7
+        </span>
+        <span class="card-code">MG01</span>
+      </div>
+
+      <div class="hr-hero">
+        <svg width="64" height="44" viewBox="0 0 16 11" shape-rendering="crispEdges">
+          <rect x="0" y="1" width="16" height="9" fill="#07050c"/>
+          <rect x="1" y="2" width="14" height="7" fill="#322845"/>
+          <rect x="2" y="3" width="10" height="4" fill="#170a0e"/>
+          <rect x="3" y="4" width="3" height="2" fill="#ff4d6d"/>
+          <rect x="7" y="4" width="4" height="1" fill="#ffb84d"/>
+          <rect x="13" y="3" width="1" height="4" fill="#4ef2a1"/>
+          <rect x="2" y="8" width="2" height="1" fill="#f4f1ea"/>
+          <rect x="6" y="8" width="2" height="1" fill="#f4f1ea"/>
+          <rect x="10" y="8" width="2" height="1" fill="#f4f1ea"/>
+        </svg>
+        <div>
+          <div style="font-size:14px;font-weight:800;color:var(--ink);">НАСТОЯЩИЙ /usr/Evil/Evil (51.8 МБ)</div>
+          <div style="font-size:11px;color:var(--ink-muted);margin-top:3px;">
+            Запуск официального ARMv7 Linux бинарника HeadRush (Eleven HD + Qt5 QML)
+            через портативный QEMU 11.2.0 и Mesa llvmpipe.
+          </div>
+        </div>
+      </div>
+
+      <div class="hr-stats">
+        <div class="stat-tile">
+          <div class="stat-k">ROOTFS EXT4</div>
+          <div class="stat-v" id="hrRootfsState">—</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-k">QEMU ARMv7</div>
+          <div class="stat-v" id="hrQemuState">—</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-k">MESA / SHIM</div>
+          <div class="stat-v amber" id="hrMesaState">—</div>
+        </div>
+      </div>
+
+      <div class="field-row wide-btn">
+        <span class="field-label">Update.img</span>
+        <input type="text" id="inpHrFw" placeholder="Опциональный HeadRush Update.img / .zip...">
+        <button class="btn" onclick="browseFile('headrush')">IMG</button>
+      </div>
+
+      <div class="lcd amber scanlines">
+        <div class="lcd-line" id="hrLcdLine">Статус: готов к запуску пробы HeadRush GUI</div>
+        <div class="lcd-meta" id="hrLcdMeta">ALSA: MG01 (Dummy) • UAC2Gadget (Loopback) • 270 заводских ригов</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">ЧТО УЖЕ РАБОТАЕТ</span>
+        <span class="card-code">PHASE 2A</span>
+      </div>
+      <div class="lcd scanlines" style="line-height:1.55;">
+        <div class="lcd-line">[OK] FIT Update.img распакован (300 MB)</div>
+        <div class="lcd-line">[OK] Linux 7.3.9 armv7 + virtio-blk</div>
+        <div class="lcd-line">[OK] ALSA карты MG01 + UAC2Gadget</div>
+        <div class="lcd-line">[OK] /usr/Evil/Evil -v -> 2.7.0.a87d9c2</div>
+        <div class="lcd-line">[..] libmali_shim + Mesa llvmpipe UI</div>
+      </div>
+      <button class="btn btn-amber" onclick="switchTab('ampero')" style="margin-top:auto;">
+        ◀ НАЗАД К AMPERO II
+      </button>
+    </section>
+  </main>
+
+  <!-- TAB 3: VALETON GP-150 -->
+  <main id="deckGp150" class="deck single-col hidden">
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title" style="color:var(--cyan);">VALETON GP-150 // HTFW LZO1X • 60 FPS</span>
+        <span class="card-code">RT1064</span>
+      </div>
+      <div class="lcd scanlines" style="line-height:1.6;">
+        <div class="lcd-line" id="gp150FwLine">[OK] Официальная прошивка GP-150 V1.1.1 (HTFW LZO1X)</div>
+        <div class="lcd-line">[OK] Реальный RT1064 LVGL v8 экран 320x240</div>
+        <div class="lcd-line">[OK] 100 заводских пресетов (001 New GEN. .. 100)</div>
+        <div class="lcd-line">[OK] Цепь эффектов • DRUM • SAVE • GLOBAL • TUNER</div>
+        <div class="lcd-line">[OK] 48 kHz C++ DSP (ampero2_dsp.dll) + Behringer ASIO</div>
+      </div>
+      <div class="field-row" style="grid-template-columns:88px 1fr auto auto;">
+        <span class="field-label">.BIN образ</span>
+        <input type="text" id="inpGp150Fw" placeholder="Опциональный GP-150 Firmware .bin..." oninput="scheduleValetonInspect('gp150')">
+        <button class="btn" onclick="clearValetonFw('gp150')" title="Вернуть V1.1.1">×</button>
+        <button class="btn" onclick="browseFile('gp150')">BIN</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">УПРАВЛЕНИЕ</span>
+        <span class="card-code">60 FPS</span>
+      </div>
+      <div class="lcd amber scanlines" style="line-height:1.55;">
+        <div class="lcd-line">• Клик по экрану LCD: выбор/байпас блоков</div>
+        <div class="lcd-line">• PARA + 3 крутилки + MASTER: live tweak</div>
+        <div class="lcd-line">• FS1 / FS2: пресеты или лупер REC/PLAY</div>
+        <div class="lcd-line">• Педаль экспрессии: drag + Toe Wah/Vol</div>
+        <div class="lcd-line">• TEST DI: встроенный гитарный рифф</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TAB 4: VALETON GP-200 -->
+  <main id="deckGp200" class="deck single-col hidden">
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title" style="color:var(--amber);">VALETON GP-200 // 305 FX • 99 .PRST • 60 FPS</span>
+        <span class="card-code">GP-200</span>
+      </div>
+      <div class="lcd scanlines" style="line-height:1.6;">
+        <div class="lcd-line" id="gp200FwLine">[OK] Официальная прошивка GP-200 V1.8.0 (FRMW)</div>
+        <div class="lcd-line">[OK] Реальный RT1062 eLCDIF экран 480x272</div>
+        <div class="lcd-line">[OK] 128 заводских пресетов (01-A It's GP-200 ..)</div>
+        <div class="lcd-line">[OK] Выбор эффектов, 3 LCD-ручки, GLOBAL / DRUM / SAVE</div>
+        <div class="lcd-line">[OK] 48 kHz C++ DSP + Behringer ASIO + Test DI</div>
+      </div>
+      <div class="field-row" style="grid-template-columns:88px 1fr auto auto;">
+        <span class="field-label">.BIN образ</span>
+        <input type="text" id="inpGp200Fw" placeholder="Опциональный GP-200 Firmware .bin..." oninput="scheduleValetonInspect('gp200')">
+        <button class="btn" onclick="clearValetonFw('gp200')" title="Вернуть V1.8.0">×</button>
+        <button class="btn" onclick="browseFile('gp200')">BIN</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">ПЕДАЛБОРД GP-200</span>
+        <span class="card-code">8 FS</span>
+      </div>
+      <div class="lcd amber scanlines" style="line-height:1.55;">
+        <div class="lcd-line">• 11 отдельных кнопок модулей с LED</div>
+        <div class="lcd-line">• 6 Amp крутилок (GAIN/PRES/VOL/BASS/MID/TREB)</div>
+        <div class="lcd-line">• 8 металлических футсвитчей (PATCH / STOMP)</div>
+        <div class="lcd-line">• Клавиши 1-8, стрелки, Space, M, D</div>
+        <div class="lcd-line">• Педаль экспрессии + Toe Switch Wah/Vol</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="status-box">
+      <div id="lcdStatus" class="lcd scanlines">
+        <div class="lcd-line" id="lblStatus">ГОТОВ К ЗАПУСКУ.</div>
+      </div>
+    </div>
+    <div class="footer-actions">
+      <button class="btn" onclick="resetDefaults()">СБРОС</button>
+      <button id="btnStop" class="btn btn-stop" disabled onclick="stopEmu()">■ СТОП</button>
+      <button id="btnLaunch" class="btn btn-play" onclick="onLaunchClick()">▶ ЗАПУСТИТЬ ЭМУЛЯТОР</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+  let state = {
+    activeTab: "ampero",
+    model: "auto",
+    run_mode: "live",
+    audio_mode: "auto",
+    fws: [],
+    wasapiIn: [],
+    wasapiOut: [],
+    splashMode: null, // "launcher" | "launch_emu" | null
+    pendingCfg: null,
+    inspectTimer: null,
+    pollTimer: null,
+  };
+
+  function el(id) { return document.getElementById(id); }
+
+  function setStatus(msg, tone) {
+    el("lblStatus").textContent = msg;
+    const box = el("lcdStatus");
+    box.className = "lcd scanlines" + (tone ? " " + tone : "");
+  }
+
+  /* ---------------- Video Splash Controller ---------------- */
+  function playSplash(src, title, mode, onDone) {
+    const ov = el("splashOverlay");
+    const vid = el("splashVideo");
+    const btnUnmute = el("btnUnmute");
+    const bar = el("splashProgressBar");
+
+    state.splashMode = mode;
+    state._onSplashDone = onDone || null;
+    el("splashTitle").textContent = title;
+    bar.style.width = "0%";
+    btnUnmute.style.display = "none";
+    ov.classList.remove("hidden");
+
+    vid.pause();
+    vid.src = src;
+    vid.muted = false;
+    vid.volume = 1.0;
+    vid.currentTime = 0;
+
+    vid.ontimeupdate = () => {
+      if (vid.duration > 0) {
+        bar.style.width = Math.min(100, (vid.currentTime / vid.duration) * 100) + "%";
+      }
+    };
+    vid.onended = () => finishSplash();
+    vid.onerror = () => finishSplash();
+
+    const p = vid.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {
+        // Fallback if WebView2 ever blocks unmuted play
+        btnUnmute.style.display = "inline-flex";
+        vid.muted = true;
+        vid.play().catch(() => finishSplash());
+      });
+    }
+  }
+
+  function unmuteSplash() {
+    const vid = el("splashVideo");
+    vid.muted = false;
+    vid.volume = 1.0;
+    vid.play().catch(() => {});
+    el("btnUnmute").style.display = "none";
+  }
+
+  function finishSplash() {
+    const ov = el("splashOverlay");
+    const vid = el("splashVideo");
+    const cb = state._onSplashDone;
+    state._onSplashDone = null;
+    state.splashMode = null;
+    vid.pause();
+    vid.removeAttribute("src");
+    vid.load();
+    ov.classList.add("hidden");
+    if (typeof cb === "function") cb();
+  }
+
+  function skipSplash() { finishSplash(); }
+
+  function replayLauncherIntro() {
+    playSplash("/intro_launcher.mp4", "ИНТРО // EMU DECK", "launcher");
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (state.splashMode && (e.key === "Escape" || e.key === " " || e.key === "Enter")) {
+      e.preventDefault();
+      skipSplash();
+    }
+  });
+  el("splashOverlay").addEventListener("click", (e) => {
+    if (e.target.id === "btnUnmute") return;
+    if (state.splashMode) skipSplash();
+  });
+
+  /* ---------------- Tabs & Segmented Controls ---------------- */
+  function switchTab(tab) {
+    state.activeTab = tab;
+    el("tabAmpero").classList.toggle("active", tab === "ampero");
+    el("tabHeadrush").classList.toggle("active", tab === "headrush");
+    el("tabGp150").classList.toggle("active", tab === "gp150");
+    el("tabGp200").classList.toggle("active", tab === "gp200");
+    el("deckAmpero").classList.toggle("hidden", tab !== "ampero");
+    el("deckHeadrush").classList.toggle("hidden", tab !== "headrush");
+    el("deckGp150").classList.toggle("hidden", tab !== "gp150");
+    el("deckGp200").classList.toggle("hidden", tab !== "gp200");
+    const labels = {
+      ampero: "▶ ЗАПУСТИТЬ ЭМУЛЯТОР",
+      headrush: "▶ ЗАПУСТИТЬ HEADRUSH",
+      gp150: "▶ ЗАПУСТИТЬ GP-150",
+      gp200: "▶ ЗАПУСТИТЬ GP-200",
+    };
+    el("btnLaunch").textContent = labels[tab] || "▶ ЗАПУСТИТЬ ЭМУЛЯТОР";
+  }
+
+  function setSeg(group, val) {
+    state[group] = val;
+    const map = { model: "segModel", run_mode: "segRunMode", audio_mode: "segAudio" };
+    const wrap = el(map[group]);
+    if (!wrap) return;
+    wrap.querySelectorAll(".seg-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.val === val);
+    });
+    if (group === "run_mode") {
+      const hints = {
+        live: "LIVE: родной экран 60 FPS + USB-MIDI + SHARC IPC",
+        fast: "FAST: лёгкий 60 FPS интерфейс + нативный DSP",
+        dsp_only: "DSP ONLY: прямой гитарный процессор без MCU",
+      };
+      el("lcdModeHint").textContent = hints[val] || "";
+    }
+  }
+
+  function fillSelect(sel, items, selectedVal) {
+    sel.innerHTML = "";
+    items.forEach((it) => {
+      const opt = document.createElement("option");
+      opt.value = it.value;
+      opt.textContent = it.label;
+      if (String(it.value) === String(selectedVal)) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  function renderFwLcd(info, err) {
+    const lcd = el("lcdFw");
+    if (!info || err) {
+      lcd.className = "lcd red scanlines";
+      lcd.innerHTML = `<div class="lcd-line">ОШИБКА: ${escapeHtml(err || "Файл не найден")}</div><div class="lcd-meta">Укажите корректный .bin / .zip образ</div>`;
+      return;
+    }
+    lcd.className = "lcd scanlines";
+    lcd.innerHTML =
+      `<div class="lcd-line">${escapeHtml(info.model_raw)}  //  ${escapeHtml(info.version)}  //  ${escapeHtml(info.size_label)}</div>` +
+      `<div class="lcd-meta">CRC: ${escapeHtml(info.crc_text)}  •  ${escapeHtml(info.format)}</div>`;
+  }
+
+  function escapeHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  /* ---------------- Collect Config ---------------- */
+  function collectConfig() {
+    return {
+      target: state.activeTab,
+      firmware_path: el("inpFwPath").value.trim(),
+      model_override: state.model,
+      run_mode: state.run_mode,
+      use_warm_snap: el("chkWarmSnap").checked,
+      systick_interval: parseInt(el("selSystick").value, 10) || 20000,
+      audio_mode: state.audio_mode,
+      asio_driver: el("selAsioDriver").value || "",
+      asio_input_mode: parseInt(el("selAsioInMode").value, 10) || 0,
+      sample_rate: parseInt(el("selSr").value, 10) || 48000,
+      block_size: parseInt(el("selBlock").value, 10) || 128,
+      wasapi_in: el("selWasapiIn").value === "" ? null : parseInt(el("selWasapiIn").value, 10),
+      wasapi_out: el("selWasapiOut").value === "" ? null : parseInt(el("selWasapiOut").value, 10),
+      ir_path: el("inpIrPath").value.trim(),
+      nam_path: el("inpNamPath").value.trim(),
+      test_di: el("chkTestDi").checked,
+      close_on_launch: el("chkCloseOnLaunch").checked,
+      midi_bridge: el("chkMidi").checked,
+      ble: el("chkBle").checked,
+      wifi_remote: el("chkWifi").checked,
+      wifi_port: 8380,
+      skip_intro: el("chkSkipIntro").checked,
+      headrush_fw_path: el("inpHrFw").value.trim(),
+      gp150_fw_path: el("inpGp150Fw").value.trim(),
+      gp200_fw_path: el("inpGp200Fw").value.trim(),
+    };
+  }
+
+  function applyState(s) {
+    const cfg = s.config || {};
+    state.fws = s.discovered_fws || [];
+    fillSelect(
+      el("selFwPreset"),
+      state.fws.map((f) => ({ value: f.path, label: `${f.label}` })).concat(
+        state.fws.length ? [] : [{ value: "", label: "Прошивки не найдены" }]
+      ),
+      cfg.firmware_path || ""
+    );
+
+    el("inpFwPath").value = cfg.firmware_path || "";
+    setSeg("model", cfg.model_override || "auto");
+    setSeg("run_mode", cfg.run_mode || "live");
+    el("selSystick").value = String(cfg.systick_interval || 20000);
+    el("chkWarmSnap").checked = cfg.use_warm_snap !== false;
+    el("chkCloseOnLaunch").checked = !!cfg.close_on_launch;
+    setSeg("audio_mode", cfg.audio_mode || "auto");
+    el("selAsioInMode").value = String(cfg.asio_input_mode || 0);
+    el("selSr").value = String(cfg.sample_rate || 48000);
+    el("selBlock").value = String(cfg.block_size || 128);
+    el("inpIrPath").value = cfg.ir_path || "";
+    el("inpNamPath").value = cfg.nam_path || "";
+    el("chkTestDi").checked = !!cfg.test_di;
+    el("chkMidi").checked = !!cfg.midi_bridge;
+    el("chkBle").checked = cfg.ble !== false;
+    el("chkWifi").checked = cfg.wifi_remote !== false;
+    el("chkSkipIntro").checked = !!cfg.skip_intro;
+    el("inpHrFw").value = cfg.headrush_fw_path || "";
+    el("inpGp150Fw").value = cfg.gp150_fw_path || "";
+    el("inpGp200Fw").value = cfg.gp200_fw_path || "";
+
+    applyAudio(s.audio || {}, cfg);
+    applyMidi(s.midi || {});
+    renderFwLcd(s.fw_info, s.fw_error);
+    renderValetonFw("gp150", s.gp150_fw_info);
+    renderValetonFw("gp200", s.gp200_fw_info);
+
+    const hr = s.headrush || {};
+    el("hrRootfsState").textContent = hr.rootfs_ok ? "300 MB OK" : "НЕ НАЙДЕН";
+    el("hrQemuState").textContent = hr.qemu_ok ? "11.2.0 OK" : "НЕТ QEMU";
+    el("hrMesaState").textContent = hr.shim_ok ? "SHIM READY" : (hr.mesa_ok ? "MESA READY" : "ОЖИДАНИЕ");
+    if (hr.status_text) el("hrLcdLine").textContent = hr.status_text;
+  }
+
+  function applyAudio(a, cfg) {
+    const asio = (a.asio_drivers || []).map((d) => ({ value: d, label: d }));
+    if (!asio.length) asio.push({ value: "", label: "ASIO драйверы не найдены" });
+    fillSelect(el("selAsioDriver"), asio, (cfg && cfg.asio_driver) || asio[0].value);
+
+    const wi = (a.wasapi_in || []).map((d) => ({ value: d.id === null ? "" : String(d.id), label: d.name }));
+    const wo = (a.wasapi_out || []).map((d) => ({ value: d.id === null ? "" : String(d.id), label: d.name }));
+    fillSelect(el("selWasapiIn"), wi, cfg && cfg.wasapi_in !== null && cfg.wasapi_in !== undefined ? String(cfg.wasapi_in) : "");
+    fillSelect(el("selWasapiOut"), wo, cfg && cfg.wasapi_out !== null && cfg.wasapi_out !== undefined ? String(cfg.wasapi_out) : "");
+  }
+
+  function applyMidi(m) {
+    el("lblMidiStatus").textContent = m.text || "MIDI статус неизвестен";
+    el("lcdMidi").className = "lcd scanlines " + (m.ok ? "" : "amber");
+  }
+
+  function onSelectFwPreset() {
+    const v = el("selFwPreset").value;
+    if (v) {
+      el("inpFwPath").value = v;
+      inspectNow();
+    }
+  }
+
+  function scheduleInspect() {
+    clearTimeout(state.inspectTimer);
+    state.inspectTimer = setTimeout(inspectNow, 260);
+  }
+
+  async function inspectNow() {
+    if (!window.pywebview) return;
+    const res = await window.pywebview.api.inspect_firmware(el("inpFwPath").value.trim());
+    renderFwLcd(res.info, res.error);
+  }
+
+  async function refreshAudio() {
+    setStatus("Обновление списка аудио-устройств...", "amber");
+    const a = await window.pywebview.api.refresh_audio();
+    applyAudio(a, collectConfig());
+    setStatus("Аудио-устройства обновлены.");
+  }
+
+  async function refreshMidi() {
+    const m = await window.pywebview.api.refresh_midi();
+    applyMidi(m);
+    setStatus("MIDI-порты проверены.");
+  }
+
+  function renderValetonFw(target, res) {
+    const line = el(target === "gp200" ? "gp200FwLine" : "gp150FwLine");
+    if (!line) return;
+    if (!res) return;
+    if (!res.ok || !res.info) {
+      line.style.color = "var(--red)";
+      line.textContent = `[ERR] ${res.error || "Некорректная прошивка"}`;
+      return;
+    }
+    line.style.color = "";
+    const tag = res.info.is_default ? "Встроенная" : "Выбрана";
+    line.textContent = `[OK] ${tag}: ${res.info.model} ${res.info.version} (${res.info.name}, ${res.info.size_label})`;
+  }
+
+  let _valInspectTimers = {};
+  function scheduleValetonInspect(target) {
+    clearTimeout(_valInspectTimers[target]);
+    _valInspectTimers[target] = setTimeout(() => inspectValetonNow(target), 260);
+  }
+
+  async function inspectValetonNow(target) {
+    if (!window.pywebview) return;
+    const inp = el(target === "gp200" ? "inpGp200Fw" : "inpGp150Fw");
+    const res = await window.pywebview.api.inspect_valeton_firmware(target, inp.value.trim());
+    renderValetonFw(target, res);
+  }
+
+  function clearValetonFw(target) {
+    const inp = el(target === "gp200" ? "inpGp200Fw" : "inpGp150Fw");
+    inp.value = "";
+    inspectValetonNow(target);
+  }
+
+  async function browseFile(kind) {
+    const p = await window.pywebview.api.browse_file(kind);
+    if (!p) return;
+    if (kind === "firmware") { el("inpFwPath").value = p; inspectNow(); }
+    else if (kind === "gp150") { el("inpGp150Fw").value = p; inspectValetonNow("gp150"); }
+    else if (kind === "gp200") { el("inpGp200Fw").value = p; inspectValetonNow("gp200"); }
+    else if (kind === "ir") el("inpIrPath").value = p;
+    else if (kind === "nam") el("inpNamPath").value = p;
+    else if (kind === "headrush") el("inpHrFw").value = p;
+  }
+
+  async function installVst3() {
+    const r = await window.pywebview.api.install_vst3();
+    setStatus(r.message, r.ok ? "" : "red");
+  }
+
+  async function openWifi() {
+    const r = await window.pywebview.api.open_wifi_remote(8380);
+    setStatus(r.message, r.ok ? "" : "red");
+  }
+
+  async function openLoopMidi() {
+    const r = await window.pywebview.api.open_loopmidi();
+    setStatus(r.message, r.ok ? "" : "red");
+  }
+
+  async function resetDefaults() {
+    const s = await window.pywebview.api.reset_defaults();
+    applyState(s);
+    setStatus("Настройки сброшены по умолчанию.");
+  }
+
+  async function onLaunchClick() {
+    const cfg = collectConfig();
+    const check = await window.pywebview.api.validate_launch(cfg);
+    if (!check.ok) {
+      setStatus(check.error || "Ошибка проверки перед запуском", "red");
+      return;
+    }
+    const startNow = async () => {
+      setStatus("ЗАПУСК ЭМУЛЯТОРА...", "amber");
+      const r = await window.pywebview.api.start_emulator_now(cfg);
+      if (!r.ok) {
+        setStatus(r.error || "Не удалось запустить эмулятор", "red");
+        return;
+      }
+      el("btnLaunch").disabled = true;
+      el("btnStop").disabled = false;
+      el("ledProc").className = "led on-mint";
+      el("lblProcState").textContent = "ЗАПУЩЕН";
+      setStatus(`ЗАПУЩЕНО (PID ${r.pid}) — ${r.label || "EMU"}`);
+      startPolling();
+    };
+
+    if (cfg.skip_intro) {
+      startNow();
+    } else {
+      playSplash("/intro_emulator.mp4", "ЗАПУСК ЭМУЛЯТОРА // BOOT", "launch_emu", startNow);
+    }
+  }
+
+  async function stopEmu() {
+    await window.pywebview.api.stop_emulator();
+    setStatus("Остановка эмулятора...", "amber");
+  }
+
+  function startPolling() {
+    clearInterval(state.pollTimer);
+    state.pollTimer = setInterval(async () => {
+      const st = await window.pywebview.api.get_proc_status();
+      if (!st.running) {
+        clearInterval(state.pollTimer);
+        el("btnLaunch").disabled = false;
+        el("btnStop").disabled = true;
+        el("ledProc").className = "led";
+        el("lblProcState").textContent = "ОЖИДАНИЕ";
+        if (st.returncode === 0) {
+          setStatus("Эмулятор завершён (код 0).");
+        } else if (st.returncode !== null) {
+          setStatus(`Ошибка завершения (код ${st.returncode}): ${st.err_tail || ""}`, "red");
+        }
+      }
+    }, 450);
+  }
+
+  /* ---------------- Boot ---------------- */
+  let booted = false;
+  async function initApp() {
+    if (booted) return;
+    booted = true;
+    try {
+      const s = await window.pywebview.api.get_initial_state();
+      applyState(s);
+      setStatus("ГОТОВ К ЗАПУСКУ.");
+      if (s.config && s.config.skip_intro) {
+        el("splashOverlay").classList.add("hidden");
+      } else {
+        playSplash("/intro_launcher.mp4", "EMU DECK // СТАРТ", "launcher");
+      }
+    } catch (e) {
+      el("splashOverlay").classList.add("hidden");
+      setStatus("Ошибка инициализации: " + e, "red");
+    }
+  }
+
+  window.addEventListener("pywebviewready", initApp);
+  setTimeout(() => { if (!booted && window.pywebview) initApp(); }, 400);
+</script>
+</body>
+</html>

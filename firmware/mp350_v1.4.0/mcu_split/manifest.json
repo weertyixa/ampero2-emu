@@ -1,0 +1,676 @@
+{
+  "source": "C:\\Users\\warde\\.gemini\\antigravity\\scratch\\ampero2-emu\\firmware\\mp350_v1.4.0\\sec_00.bin",
+  "file_size": 4583424,
+  "model": "MP-350",
+  "version": "V1.4.0",
+  "header": {
+    "h0_flash_app_data_offset": "0x0004001c",
+    "h1_part1_itcm_size": "0x00045740",
+    "h2_h0_plus_h1": "0x0008575c",
+    "h3_part2_sdram_size": "0x00419288",
+    "magic": [
+      "0x55555555",
+      "0xaaaaaaaa",
+      "0xa5a5a5a5"
+    ],
+    "trailing_zero_pad_bytes": 1564
+  },
+  "vectors": {
+    "initial_sp": "0x20004000",
+    "reset_handler": "0x000004e9",
+    "nmi": "0x00000501",
+    "hardfault": "0x00000503",
+    "svc": "0x0000050b",
+    "pendsv": "0x0000050f",
+    "systick": "0x0002a865",
+    "default_isr": "0x000005cf",
+    "system_init": "0x0002a981",
+    "arm_main": "0x80000025",
+    "rt_entry": "0x000004c8",
+    "main": "0x00044ea0"
+  },
+  "active_irq_count": 47,
+  "active_irqs": [
+    {
+      "irq": 0,
+      "exc": 16,
+      "name": "DMA0_DMA16",
+      "vector": "0x00008385",
+      "handler": "0x00008384"
+    },
+    {
+      "irq": 1,
+      "exc": 17,
+      "name": "DMA1_DMA17",
+      "vector": "0x00000517",
+      "handler": "0x00008524"
+    },
+    {
+      "irq": 2,
+      "exc": 18,
+      "name": "DMA2_DMA18",
+      "vector": "0x0000859d",
+      "handler": "0x0000859c"
+    },
+    {
+      "irq": 3,
+      "exc": 19,
+      "name": "DMA3_DMA19",
+      "vector": "0x0000861d",
+      "handler": "0x0000861c"
+    },
+    {
+      "irq": 4,
+      "exc": 20,
+      "name": "DMA4_DMA20",
+      "vector": "0x00000523",
+      "handler": "0x000086a8"
+    },
+    {
+      "irq": 5,
+      "exc": 21,
+      "name": "DMA5_DMA21",
+      "vector": "0x00000527",
+      "handler": "0x000086e4"
+    },
+    {
+      "irq": 6,
+      "exc": 22,
+      "name": "DMA6_DMA22",
+      "vector": "0x0000052b",
+      "handler": "0x00008720"
+    },
+    {
+      "irq": 7,
+      "exc": 23,
+      "name": "DMA7_DMA23",
+      "vector": "0x0000052f",
+      "handler": "0x0000875c"
+    },
+    {
+      "irq": 8,
+      "exc": 24,
+      "name": "DMA8_DMA24",
+      "vector": "0x00000533",
+      "handler": "0x00008798"
+    },
+    {
+      "irq": 9,
+      "exc": 25,
+      "name": "DMA9_DMA25",
+      "vector": "0x00000537",
+      "handler": "0x000087d4"
+    },
+    {
+      "irq": 10,
+      "exc": 26,
+      "name": "DMA10_DMA26",
+      "vector": "0x0000053b",
+      "handler": "0x000083bc"
+    },
+    {
+      "irq": 11,
+      "exc": 27,
+      "name": "DMA11_DMA27",
+      "vector": "0x0000053f",
+      "handler": "0x000083f8"
+    },
+    {
+      "irq": 12,
+      "exc": 28,
+      "name": "DMA12_DMA28",
+      "vector": "0x00000543",
+      "handler": "0x00008434"
+    },
+    {
+      "irq": 13,
+      "exc": 29,
+      "name": "DMA13_DMA29",
+      "vector": "0x00000547",
+      "handler": "0x00008470"
+    },
+    {
+      "irq": 14,
+      "exc": 30,
+      "name": "DMA14_DMA30",
+      "vector": "0x0000054b",
+      "handler": "0x000084ac"
+    },
+    {
+      "irq": 15,
+      "exc": 31,
+      "name": "DMA15_DMA31",
+      "vector": "0x0000054f",
+      "handler": "0x000084e8"
+    },
+    {
+      "irq": 20,
+      "exc": 36,
+      "name": "LPUART1",
+      "vector": "0x000191fd",
+      "handler": "0x000191fc"
+    },
+    {
+      "irq": 21,
+      "exc": 37,
+      "name": "LPUART2",
+      "vector": "0x00019229",
+      "handler": "0x00019228"
+    },
+    {
+      "irq": 22,
+      "exc": 38,
+      "name": "LPUART3",
+      "vector": "0x00019255",
+      "handler": "0x00019254"
+    },
+    {
+      "irq": 23,
+      "exc": 39,
+      "name": "LPUART4",
+      "vector": "0x00019281",
+      "handler": "0x00019280"
+    },
+    {
+      "irq": 24,
+      "exc": 40,
+      "name": "LPUART5",
+      "vector": "0x000192ad",
+      "handler": "0x000192ac"
+    },
+    {
+      "irq": 25,
+      "exc": 41,
+      "name": "LPUART6",
+      "vector": "0x000192d9",
+      "handler": "0x000192d8"
+    },
+    {
+      "irq": 26,
+      "exc": 42,
+      "name": "LPUART7",
+      "vector": "0x00019305",
+      "handler": "0x00019304"
+    },
+    {
+      "irq": 27,
+      "exc": 43,
+      "name": "LPUART8",
+      "vector": "0x00019331",
+      "handler": "0x00019330"
+    },
+    {
+      "irq": 28,
+      "exc": 44,
+      "name": "LPI2C1",
+      "vector": "0x00000577",
+      "handler": "0x0001812c"
+    },
+    {
+      "irq": 29,
+      "exc": 45,
+      "name": "LPI2C2",
+      "vector": "0x0000057b",
+      "handler": "0x00018138"
+    },
+    {
+      "irq": 30,
+      "exc": 46,
+      "name": "LPI2C3",
+      "vector": "0x0000057f",
+      "handler": "0x00018144"
+    },
+    {
+      "irq": 32,
+      "exc": 48,
+      "name": "LPSPI1",
+      "vector": "0x00000587",
+      "handler": "0x00018924"
+    },
+    {
+      "irq": 33,
+      "exc": 49,
+      "name": "LPSPI2",
+      "vector": "0x0000058b",
+      "handler": "0x00018998"
+    },
+    {
+      "irq": 34,
+      "exc": 50,
+      "name": "LPSPI3",
+      "vector": "0x0000058f",
+      "handler": "0x00018a0c"
+    },
+    {
+      "irq": 35,
+      "exc": 51,
+      "name": "LPSPI4",
+      "vector": "0x00000593",
+      "handler": "0x00018a80"
+    },
+    {
+      "irq": 42,
+      "exc": 58,
+      "name": "LCDIF",
+      "vector": "0x00016565",
+      "handler": "0x00016564"
+    },
+    {
+      "irq": 56,
+      "exc": 72,
+      "name": "SAI1",
+      "vector": "0x000216b5",
+      "handler": "0x000216b4"
+    },
+    {
+      "irq": 57,
+      "exc": 73,
+      "name": "SAI2",
+      "vector": "0x000005a3",
+      "handler": "0x00021700"
+    },
+    {
+      "irq": 67,
+      "exc": 83,
+      "name": "ADC1",
+      "vector": "0x00002ce5",
+      "handler": "0x00002ce4"
+    },
+    {
+      "irq": 68,
+      "exc": 84,
+      "name": "ADC2",
+      "vector": "0x00002d01",
+      "handler": "0x00002d00"
+    },
+    {
+      "irq": 81,
+      "exc": 97,
+      "name": "GPIO1_Combined_16_31",
+      "vector": "0x0000d66d",
+      "handler": "0x0000d66c"
+    },
+    {
+      "irq": 90,
+      "exc": 106,
+      "name": "GPIO3_Combined_0_15",
+      "vector": "0x000005b3",
+      "handler": "0x0000ad1e"
+    },
+    {
+      "irq": 91,
+      "exc": 107,
+      "name": "GPIO3_Combined_16_31",
+      "vector": "0x000005b7",
+      "handler": "0x0000ad22"
+    },
+    {
+      "irq": 100,
+      "exc": 116,
+      "name": "GPT1",
+      "vector": "0x0000d97d",
+      "handler": "0x0000d97c"
+    },
+    {
+      "irq": 101,
+      "exc": 117,
+      "name": "GPT2",
+      "vector": "0x0000d999",
+      "handler": "0x0000d998"
+    },
+    {
+      "irq": 108,
+      "exc": 124,
+      "name": "FLEXSPI",
+      "vector": "0x000005bb",
+      "handler": "0x0000b104"
+    },
+    {
+      "irq": 112,
+      "exc": 128,
+      "name": "USB_OTG2",
+      "vector": "0x0002d5a1",
+      "handler": "0x0002d5a0"
+    },
+    {
+      "irq": 113,
+      "exc": 129,
+      "name": "USB_OTG1",
+      "vector": "0x0002d595",
+      "handler": "0x0002d594"
+    },
+    {
+      "irq": 134,
+      "exc": 150,
+      "name": "TMR2",
+      "vector": "0x0002ad15",
+      "handler": "0x0002ad14"
+    },
+    {
+      "irq": 135,
+      "exc": 151,
+      "name": "TMR3",
+      "vector": "0x0002ad45",
+      "handler": "0x0002ad44"
+    },
+    {
+      "irq": 136,
+      "exc": 152,
+      "name": "TMR4",
+      "vector": "0x0002ad6d",
+      "handler": "0x0002ad6c"
+    }
+  ],
+  "scatterload_end_offset": "0x00419288",
+  "scatterload": [
+    {
+      "index": 0,
+      "kind": "COPY",
+      "src": "0x800001a8",
+      "dst": "0x80e00000",
+      "size": "0x004164fc",
+      "size_bytes": 4285692
+    },
+    {
+      "index": 1,
+      "kind": "DECOMPRESS1",
+      "src": "0x804166a4",
+      "dst": "0x812164fc",
+      "size": "0x00001db0",
+      "size_bytes": 7600,
+      "compressed_bytes": 5446
+    },
+    {
+      "index": 2,
+      "kind": "DECOMPRESS1",
+      "src": "0x80417bec",
+      "dst": "0x20200000",
+      "size": "0x00003fec",
+      "size_bytes": 16364,
+      "compressed_bytes": 130
+    },
+    {
+      "index": 3,
+      "kind": "DECOMPRESS1",
+      "src": "0x80417c70",
+      "dst": "0x20004000",
+      "size": "0x00002434",
+      "size_bytes": 9268,
+      "compressed_bytes": 5656
+    },
+    {
+      "index": 4,
+      "kind": "ZEROINIT",
+      "src": "0x800001a8",
+      "dst": "0x800001a8",
+      "size": "0x009e6930",
+      "size_bytes": 10381616
+    },
+    {
+      "index": 5,
+      "kind": "ZEROINIT",
+      "src": "0x80417bec",
+      "dst": "0x812182ac",
+      "size": "0x00000e70",
+      "size_bytes": 3696
+    },
+    {
+      "index": 6,
+      "kind": "ZEROINIT",
+      "src": "0x80417c70",
+      "dst": "0x20203fec",
+      "size": "0x00000470",
+      "size_bytes": 1136
+    },
+    {
+      "index": 7,
+      "kind": "ZEROINIT",
+      "src": "0x80419288",
+      "dst": "0x20006434",
+      "size": "0x00020e24",
+      "size_bytes": 134692
+    }
+  ],
+  "mmio_peripherals": {
+    "DCDC": {
+      "base": "0x40080000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "WDOG1": {
+      "base": "0x400b8000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "WDOG2": {
+      "base": "0x400bc000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "ADC1": {
+      "base": "0x400c4000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "ADC2": {
+      "base": "0x400c8000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "RTWDOG": {
+      "base": "0x400d0000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "CCM_ANALOG": {
+      "base": "0x400d8000",
+      "refs": 17,
+      "distinct_regs": 6
+    },
+    "USBPHY1": {
+      "base": "0x400d9000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "DMA0": {
+      "base": "0x400e8000",
+      "refs": 25,
+      "distinct_regs": 2
+    },
+    "DMAMUX": {
+      "base": "0x400ec000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "SRC": {
+      "base": "0x400f8000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "CCM": {
+      "base": "0x400fc000",
+      "refs": 41,
+      "distinct_regs": 13
+    },
+    "LPUART1": {
+      "base": "0x40184000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "LPUART2": {
+      "base": "0x40188000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "LPUART3": {
+      "base": "0x4018c000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "LPUART4": {
+      "base": "0x40190000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "LPUART5": {
+      "base": "0x40194000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "LPUART6": {
+      "base": "0x40198000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "LPUART7": {
+      "base": "0x4019c000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "LPUART8": {
+      "base": "0x401a0000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "GPIO1": {
+      "base": "0x401b8000",
+      "refs": 25,
+      "distinct_regs": 1
+    },
+    "GPIO2": {
+      "base": "0x401bc000",
+      "refs": 2,
+      "distinct_regs": 1
+    },
+    "GPIO3": {
+      "base": "0x401c0000",
+      "refs": 16,
+      "distinct_regs": 1
+    },
+    "TMR2": {
+      "base": "0x401e0000",
+      "refs": 2,
+      "distinct_regs": 1
+    },
+    "TMR3": {
+      "base": "0x401e4000",
+      "refs": 6,
+      "distinct_regs": 2
+    },
+    "TMR4": {
+      "base": "0x401e8000",
+      "refs": 3,
+      "distinct_regs": 2
+    },
+    "GPT1": {
+      "base": "0x401ec000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "GPT2": {
+      "base": "0x401f0000",
+      "refs": 2,
+      "distinct_regs": 1
+    },
+    "IOMUXC": {
+      "base": "0x401f8000",
+      "refs": 144,
+      "distinct_regs": 142
+    },
+    "FLEXSPI": {
+      "base": "0x402a8000",
+      "refs": 6,
+      "distinct_regs": 1
+    },
+    "LCDIF": {
+      "base": "0x402b8000",
+      "refs": 3,
+      "distinct_regs": 1
+    },
+    "USB1": {
+      "base": "0x402e0000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "SAI1": {
+      "base": "0x40384000",
+      "refs": 2,
+      "distinct_regs": 1
+    },
+    "SAI2": {
+      "base": "0x40388000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "LPSPI1": {
+      "base": "0x40394000",
+      "refs": 6,
+      "distinct_regs": 3
+    },
+    "LPSPI2": {
+      "base": "0x40398000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "LPSPI3": {
+      "base": "0x4039c000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "LPSPI4": {
+      "base": "0x403a0000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "XBARA1": {
+      "base": "0x403bc000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "FLEXPWM4": {
+      "base": "0x403e8000",
+      "refs": 2,
+      "distinct_regs": 1
+    },
+    "LPI2C1": {
+      "base": "0x403f0000",
+      "refs": 3,
+      "distinct_regs": 1
+    },
+    "LPI2C2": {
+      "base": "0x403f4000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "LPI2C3": {
+      "base": "0x403f8000",
+      "refs": 1,
+      "distinct_regs": 1
+    },
+    "SCS_SysTick": {
+      "base": "0xe000e000",
+      "refs": 11,
+      "distinct_regs": 5
+    },
+    "NVIC": {
+      "base": "0xe000e100",
+      "refs": 11,
+      "distinct_regs": 9
+    },
+    "SCB": {
+      "base": "0xe000ed00",
+      "refs": 9,
+      "distinct_regs": 6
+    },
+    "MPU": {
+      "base": "0xe000ed90",
+      "refs": 2,
+      "distinct_regs": 2
+    },
+    "CACHE_SCS": {
+      "base": "0xe000ef00",
+      "refs": 5,
+      "distinct_regs": 3
+    }
+  }
+}

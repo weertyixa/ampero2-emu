@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+emu/launcher_config.json
+emu/state/
+ref/
+emu/*/build/**
+!emu/*/build/
+!emu/*/build/Release/
+!emu/*/build/Release/*.dll
+!emu/*/build/Release/AmperoII.vst3/
+!emu/*/build/Release/AmperoII.vst3/Contents/
+!emu/*/build/Release/AmperoII.vst3/Contents/x86_64-win/
+!emu/*/build/Release/AmperoII.vst3/Contents/x86_64-win/AmperoII.vst3
+*.old_*.dll
+*.old.*.dll
