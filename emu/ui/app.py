@@ -390,6 +390,9 @@ class AmperoEmulatorHost:
         self._drag_kind: Optional[str] = None
         self._drag_idx: int = -1
         self._drag_start_y: int = 0
+        self._drag_last_xy: Tuple[int, int] = (0, 0)
+        self._drag_step_accum: float = 0.0
+        self._drag_move_dist: int = 0
         self._drag_start_val: float = 0.0
         self._last_slot_click: Tuple[int, float] = (-1, 0.0)
 
@@ -523,7 +526,10 @@ class AmperoEmulatorHost:
                     pass
             slots_out.append({"slot": i, "empty": True, "bypassed": True, "backend": "empty", "name": "—"})
 
-        meters = {"in_peak": self.state.in_peak_l, "out_peak": self.state.out_peak_l}
+        meters = {
+            "in_peak": float(getattr(self.state, "in_peak_l", getattr(self.state, "in_level", 0.0))),
+            "out_peak": float(getattr(self.state, "out_peak_l", getattr(self.state, "out_level", 0.0))),
+        }
         tuner = {"note": self.state.tuner_note, "freq_hz": self.state.tuner_freq, "cents": self.state.tuner_cents, "confidence": 0.9 if self.state.tuner_freq > 20 else 0.0}
         if eng is not None:
             try:
@@ -904,18 +910,42 @@ class AmperoEmulatorHost:
         else:
             self._toast("TAP TEMPO...")
 
-    def _nudge_knob(self, knob_idx: int, delta_norm: float) -> None:
+    def _nudge_knob(self, knob_idx: int, delta_norm: float, steps: Optional[int] = None) -> None:
         if not (0 <= knob_idx < len(self.state.knobs)):
+            return
+        if delta_norm == 0.0 and not steps:
             return
         k = self.state.knobs[knob_idx]
         k.value = max(0.0, min(1.0, k.value + delta_norm))
-        k.angle += delta_norm * 270.0
-        steps = 1 if delta_norm > 0 else -1
-        self.bridge.step_encoder(self.mcu_backend, k.enc_idx, steps)
+        k.angle = k.value * 270.0
+        enc_steps = (1 if delta_norm > 0 else -1) if steps is None else int(steps)
+        if enc_steps != 0:
+            self.bridge.step_encoder(self.mcu_backend, k.enc_idx, enc_steps)
         if self._is_procedural_mode():
             meta = self._slot_meta(self.state.selected_slot)
             if not meta["empty"] and knob_idx < len(self.state.slot_params[self.state.selected_slot]):
                 self._set_slot_param_norm(self.state.selected_slot, knob_idx, k.value)
+
+    def _handle_mouse_wheel(self, pos, wheel_y: int) -> None:
+        if wheel_y == 0:
+            return
+        mx, my = pos
+        if self.state.dropdown_open:
+            self.state.dropdown_scroll += -2 * wheel_y
+            return
+        shift = bool(self.pg.key.get_mods() & self.pg.KMOD_SHIFT)
+        delta = (0.01 if shift else 0.04) * wheel_y
+        for i, kr in self.rects.get("quick_knobs", []):
+            if kr.collidepoint(mx, my):
+                self._nudge_knob(i, delta, steps=wheel_y)
+                return
+        enc_r = self.rects.get("main_enc")
+        if enc_r and enc_r.collidepoint(mx, my):
+            self.state.main_enc_angle += 24.0 * wheel_y
+            self.bridge.step_encoder(self.mcu_backend, 4, wheel_y)
+            if self._is_procedural_mode():
+                self._apply_preset(self.state.preset_idx - wheel_y, scene_idx=0)
+            return
 
     def _is_procedural_mode(self) -> bool:
         if self.state.dsp_only or self.mcu_backend is None:
@@ -1902,19 +1932,10 @@ class AmperoEmulatorHost:
                 return
 
         if button == 4 or button == 5:
-            # Mouse wheel on knobs or main encoder
-            delta = 0.04 if button == 4 else -0.04
-            for i, kr in self.rects.get("quick_knobs", []):
-                if kr.collidepoint(mx, my):
-                    self._nudge_knob(i, delta)
-                    return
-            enc_r = self.rects.get("main_enc")
-            if enc_r and enc_r.collidepoint(mx, my):
-                self.state.main_enc_angle += 24.0 if button == 4 else -24.0
-                self.bridge.step_encoder(self.mcu_backend, 4, 1 if button == 4 else -1)
-                if self._is_procedural_mode():
-                    self._apply_preset(self.state.preset_idx + (-1 if button == 4 else 1), scene_idx=0)
+            # Legacy Pygame 1 wheel fallback (Pygame 2 uses MOUSEWHEEL exclusively)
+            if hasattr(self.pg, "MOUSEWHEEL"):
                 return
+            self._handle_mouse_wheel(pos, 1 if button == 4 else -1)
             return
 
         # Topbar controls
@@ -2042,6 +2063,8 @@ class AmperoEmulatorHost:
                         self._drag_kind = "screen_param"
                         self._drag_idx = p_idx
                         self._drag_start_y = my
+                        self._drag_last_xy = (mx, my)
+                        self._drag_step_accum = 0.0
                         meta = self._slot_meta(self.state.selected_slot)
                         pdefs = meta.get("params", [])
                         pmin = float(pdefs[p_idx].get("min", 0.0)) if p_idx < len(pdefs) else 0.0
@@ -2062,21 +2085,29 @@ class AmperoEmulatorHost:
         # Quick Knobs
         for i, kr in self.rects.get("quick_knobs", []):
             if kr.collidepoint(mx, my):
-                self._drag_kind = "knob"
-                self._drag_idx = i
-                self._drag_start_y = my
-                self._drag_start_val = self.state.knobs[i].value
-                self._drag_last_step = 0
+                if button == 1:
+                    self._drag_kind = "knob"
+                    self._drag_idx = i
+                    self._drag_start_y = my
+                    self._drag_last_xy = (mx, my)
+                    self._drag_step_accum = 0.0
+                    self._drag_move_dist = 0
+                    self._drag_start_val = self.state.knobs[i].value
+                    self._drag_last_step = 0
                 return
 
         # Main Encoder (drag rotates enc=4, short click presses id=13)
         enc_r = self.rects.get("main_enc")
         if enc_r and enc_r.collidepoint(mx, my):
-            self._drag_kind = "main_enc"
-            self._drag_start_y = my
-            self._drag_start_val = self.state.main_enc_angle
-            self._drag_last_step = 0
-            self._drag_moved = False
+            if button == 1:
+                self._drag_kind = "main_enc"
+                self._drag_start_y = my
+                self._drag_last_xy = (mx, my)
+                self._drag_step_accum = 0.0
+                self._drag_move_dist = 0
+                self._drag_start_val = self.state.main_enc_angle
+                self._drag_last_step = 0
+                self._drag_moved = False
             return
 
         # Panel Buttons (verified real firmware actions in LIVE MCU mode!)
@@ -2145,34 +2176,33 @@ class AmperoEmulatorHost:
                 except Exception:
                     pass
 
+        dx = mx - self._drag_last_xy[0]
+        dy = my - self._drag_last_xy[1]
+        self._drag_last_xy = (mx, my)
+        shift = bool(self.pg.key.get_mods() & self.pg.KMOD_SHIFT)
+
         if self._drag_kind == "knob":
-            delta = (self._drag_start_y - my) / 140.0
-            new_v = max(0.0, min(1.0, self._drag_start_val + delta))
-            k = self.state.knobs[self._drag_idx]
-            k.value = new_v
-            k.angle = new_v * 270.0
-            cur_step = int(round((self._drag_start_y - my) / 3.0))
-            step_diff = cur_step - self._drag_last_step
-            if step_diff != 0:
-                self._drag_last_step = cur_step
-                self.bridge.step_encoder(self.mcu_backend, k.enc_idx, step_diff)
-                if self._is_procedural_mode():
-                    meta = self._slot_meta(self.state.selected_slot)
-                    if not meta["empty"] and self._drag_idx < len(self.state.slot_params[self.state.selected_slot]):
-                        self._set_slot_param_norm(self.state.selected_slot, self._drag_idx, k.value)
+            self._drag_move_dist += abs(dx) + abs(dy)
+            self._drag_step_accum += (dx - dy) / (24.0 if shift else 10.0)
+            steps = int(self._drag_step_accum)
+            if steps != 0:
+                self._drag_step_accum -= steps
+                self._nudge_knob(self._drag_idx, steps * 0.04, steps=steps)
         elif self._drag_kind == "screen_param":
-            delta = (self._drag_start_y - my) / 130.0
-            self._set_slot_param_norm(self.state.selected_slot, self._drag_idx, self._drag_start_val + delta)
+            delta = (dx - dy) / (280.0 if shift else 130.0)
+            self._drag_start_val = max(0.0, min(1.0, self._drag_start_val + delta))
+            self._set_slot_param_norm(self.state.selected_slot, self._drag_idx, self._drag_start_val)
         elif self._drag_kind == "main_enc":
-            if abs(self._drag_start_y - my) > 4:
+            self._drag_move_dist += abs(dx) + abs(dy)
+            if self._drag_move_dist > 4:
                 self._drag_moved = True
-            delta_deg = (self._drag_start_y - my) * 1.8
-            self.state.main_enc_angle = self._drag_start_val + delta_deg
-            cur_step = int(round((self._drag_start_y - my) / 12.0))
-            step_diff = cur_step - self._drag_last_step
-            if step_diff != 0:
-                self._drag_last_step = cur_step
-                self.bridge.step_encoder(self.mcu_backend, 4, step_diff)
+            self._drag_step_accum += (dx - dy) / (24.0 if shift else 12.0)
+            steps = int(self._drag_step_accum)
+            if steps != 0:
+                self._drag_step_accum -= steps
+                self._drag_moved = True
+                self.state.main_enc_angle += steps * 24.0
+                self.bridge.step_encoder(self.mcu_backend, 4, steps)
         elif self._drag_kind == "exp":
             exp_r = self.rects.get("exp_pedal")
             if exp_r:
@@ -2199,6 +2229,9 @@ class AmperoEmulatorHost:
                     self.bridge.set_button(self.mcu_backend, "BTN_LOCK", False)
         self._drag_kind = None
         self._drag_idx = -1
+        self._drag_step_accum = 0.0
+        self._drag_move_dist = 0
+        self._drag_moved = False
 
     def _tick_sim(self, dt: float) -> None:
         if self._auto_touch_release_at > 0.0 and time.monotonic() >= self._auto_touch_release_at:
@@ -2256,11 +2289,16 @@ class AmperoEmulatorHost:
                     elif event.type == pg.KEYDOWN:
                         self._handle_key(event)
                     elif event.type == pg.MOUSEBUTTONDOWN:
-                        self._handle_mouse_down(event.pos, event.button)
+                        if not hasattr(pg, "MOUSEWHEEL") or event.button not in (4, 5):
+                            self._handle_mouse_down(event.pos, event.button)
+                    elif hasattr(pg, "MOUSEWHEEL") and event.type == pg.MOUSEWHEEL:
+                        wy = -event.y if getattr(event, "flipped", False) else event.y
+                        self._handle_mouse_wheel(pg.mouse.get_pos(), wy)
                     elif event.type == pg.MOUSEMOTION:
                         self._handle_mouse_motion(event.pos)
                     elif event.type == pg.MOUSEBUTTONUP:
-                        self._handle_mouse_up()
+                        if not hasattr(pg, "MOUSEWHEEL") or event.button not in (4, 5):
+                            self._handle_mouse_up()
 
                 self._drain_remote_actions()
                 self._tick_sim(dt)

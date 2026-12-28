@@ -101,9 +101,19 @@ def _parse_htfw_header(blob: bytes) -> dict:
     }
 
 
-def _find_matching_fw_dir(header_bytes: bytes, fw_root: Path = _DEFAULT_FW_ROOT) -> tuple[Optional[Path], bool]:
-    """Check built-in & cached unpacked directories whose header.bin matches exactly."""
+def _find_matching_fw_dir(header_bytes: bytes, fw_root: Path = _DEFAULT_FW_ROOT, sha8: str = "", crc_ok: bool = True) -> tuple[Optional[Path], bool]:
+    """Check built-in & cached unpacked directories whose header.bin matches exactly.
+
+    When `crc_ok` is False (custom/modded firmwares such as Dubshift that keep stock
+    HTFW header bytes), only match a cached `custom_*_<sha8>` folder so we never
+    collide with the stock unpacked directory.
+    """
     if not fw_root.is_dir():
+        return None, False
+    if not crc_ok and sha8:
+        for d in sorted(fw_root.iterdir()):
+            if d.is_dir() and d.name.startswith("custom_") and d.name.endswith(f"_{sha8}") and (d / "sec_00.bin").is_file():
+                return d, False
         return None, False
     # Check built-in verified dirs first
     candidates = sorted(
@@ -186,7 +196,9 @@ def inspect_firmware(path: str | Path, fw_root: Path = _DEFAULT_FW_ROOT) -> Firm
     if extra_note:
         note = f"{extra_note}; {note}" if note else extra_note
 
-    matched_dir, is_builtin = _find_matching_fw_dir(parsed["header_bytes"], fw_root=fw_root)
+    matched_dir, is_builtin = _find_matching_fw_dir(
+        parsed["header_bytes"], fw_root=fw_root, sha8=sha8, crc_ok=bool(parsed["crc_ok"])
+    )
     return FirmwareInfo(
         source_path=p,
         model_raw=parsed["model_raw"],
@@ -288,6 +300,27 @@ def scan_hook_addresses(part1: bytes) -> dict[str, Optional[int]]:
         out["flexspi_erase"] = None
         out["flexspi_read_id"] = None
 
+    # Match ARMCC bulk memory accelerators & ui_post_event from verified MP-350 signatures
+    mp350_p1_path = _DEFAULT_FW_ROOT / "mp350_v1.4.0" / "mcu_split" / "part1_itcm_00000000.bin"
+    if mp350_p1_path.is_file():
+        from .rt1052_emu import MODEL_CONFIGS
+        ref_p1 = mp350_p1_path.read_bytes()
+        c350 = MODEL_CONFIGS["mp350"]
+        for name in (
+            "aeabi_memcpy", "aeabi_memmove", "aeabi_memcpy4",
+            "c_memset", "aeabi_memset", "aeabi_memclr", "aeabi_memclr4",
+            "ui_post_event",
+        ):
+            ref_addr = getattr(c350, name, None)
+            if not ref_addr or ref_addr + 12 > len(ref_p1):
+                continue
+            sig = ref_p1[ref_addr : ref_addr + 12]
+            hits = [m.start() for m in re.finditer(re.escape(sig), part1) if (m.start() & 1) == 0]
+            if not hits:
+                sig8 = ref_p1[ref_addr : ref_addr + 8]
+                hits = [m.start() for m in re.finditer(re.escape(sig8), part1) if (m.start() & 1) == 0]
+            out[name] = hits[0] if hits else None
+
     return out
 
 
@@ -317,12 +350,13 @@ def resolve_model_addrs(fw_dir: Path, model_id: str):
         ):
             return ModelAddrs(**{**asdict(base_cfg), "fw_subdir": str(fw_dir)})
 
-    # 2) Cached scanned addresses
+    # 2) Cached scanned addresses (invalidate if legacy cache is missing aeabi_memcpy)
     addrs_cache = fw_dir / "addrs.json"
     if addrs_cache.is_file():
         try:
             data = json.loads(addrs_cache.read_text(encoding="utf-8"))
-            return ModelAddrs(**data)
+            if data.get("aeabi_memcpy") is not None:
+                return ModelAddrs(**data)
         except Exception:
             pass
 
@@ -349,6 +383,14 @@ def resolve_model_addrs(fw_dir: Path, model_id: str):
         dsp_tx=int(found["dsp_tx"]),
         dsp_rx=int(found["dsp_rx"]),
         lpi2c_xfer=int(found["lpi2c_xfer"]),
+        aeabi_memcpy=int(found["aeabi_memcpy"]) if found.get("aeabi_memcpy") is not None else None,
+        aeabi_memmove=int(found["aeabi_memmove"]) if found.get("aeabi_memmove") is not None else None,
+        aeabi_memcpy4=int(found["aeabi_memcpy4"]) if found.get("aeabi_memcpy4") is not None else None,
+        c_memset=int(found["c_memset"]) if found.get("c_memset") is not None else None,
+        aeabi_memset=int(found["aeabi_memset"]) if found.get("aeabi_memset") is not None else None,
+        aeabi_memclr=int(found["aeabi_memclr"]) if found.get("aeabi_memclr") is not None else None,
+        aeabi_memclr4=int(found["aeabi_memclr4"]) if found.get("aeabi_memclr4") is not None else None,
+        ui_post_event=int(found["ui_post_event"]) if found.get("ui_post_event") is not None else None,
     )
     try:
         addrs_cache.write_text(json.dumps(asdict(cfg), indent=2), encoding="utf-8")

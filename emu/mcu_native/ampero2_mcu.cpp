@@ -71,6 +71,7 @@ static constexpr uint32_t LCDIF_CTRL1     = 0x402B8010u;
 static constexpr uint32_t LCDIF_CTRL1_SET = 0x402B8014u;
 static constexpr uint32_t LCDIF_CTRL1_CLR = 0x402B8018u;
 static constexpr uint32_t LCDIF_CTRL1_TOG = 0x402B801Cu;
+static constexpr uint32_t LCDIF_TRANSFER_COUNT = 0x402B8030u;
 static constexpr uint32_t LCDIF_CUR_BUF   = 0x402B8040u;
 static constexpr uint32_t LCDIF_NEXT_BUF  = 0x402B8050u;
 static constexpr uint32_t USB1_USBCMD     = 0x402E0140u;
@@ -308,12 +309,29 @@ struct AmperoMcu {
         const uint16_t* src = reinterpret_cast<const uint16_t*>(sdram + (fb_addr - SDRAM_BASE));
         int wslot = 1 - (active_slot.load(std::memory_order_relaxed) & 1);
         uint8_t* dst = rgb_slots[wslot];
-        const uint32_t total_px = LCD_WIDTH * LCD_HEIGHT;
-        for (uint32_t i = 0; i < total_px; ++i) {
-            const uint8_t* c = g_rgb565_lut[src[i]];
-            dst[i * 3 + 0] = c[0];
-            dst[i * 3 + 1] = c[1];
-            dst[i * 3 + 2] = c[2];
+        auto tcit = regs.find(LCDIF_TRANSFER_COUNT);
+        uint32_t tc = (tcit != regs.end()) ? tcit->second : 0u;
+        bool is_portrait_480x800 = ((tc & 0xFFFFu) == 480u) && ((tc >> 16) == 800u);
+        if (is_portrait_480x800) {
+            /* MP-300 (Stomp) scans out 480x800 portrait; rotate 90 deg CCW (rot90 k=1) to upright 800x480 */
+            for (uint32_t y = 0; y < LCD_HEIGHT; ++y) {
+                uint32_t sx_col = (LCD_HEIGHT - 1u) - y;
+                uint8_t* row = dst + (y * LCD_WIDTH * 3u);
+                for (uint32_t x = 0; x < LCD_WIDTH; ++x) {
+                    const uint8_t* c = g_rgb565_lut[src[x * 480u + sx_col]];
+                    row[x * 3u + 0u] = c[0];
+                    row[x * 3u + 1u] = c[1];
+                    row[x * 3u + 2u] = c[2];
+                }
+            }
+        } else {
+            const uint32_t total_px = LCD_WIDTH * LCD_HEIGHT;
+            for (uint32_t i = 0; i < total_px; ++i) {
+                const uint8_t* c = g_rgb565_lut[src[i]];
+                dst[i * 3 + 0] = c[0];
+                dst[i * 3 + 1] = c[1];
+                dst[i * 3 + 2] = c[2];
+            }
         }
         active_slot.store(wslot, std::memory_order_release);
         frame_count.fetch_add(1, std::memory_order_release);
@@ -757,7 +775,7 @@ static void cb_mmio_write(uc_engine* /*uc*/, uint64_t offset, unsigned /*size*/,
                 if (m->seen_fb_addrs[i] == val) { seen = true; break; }
             if (!seen && m->seen_fb_count < 4)
                 m->seen_fb_addrs[m->seen_fb_count++] = val;
-            if (m->seen_fb_count >= 2)
+            if (m->in_app_loop.load(std::memory_order_relaxed) && m->seen_fb_count >= 2)
                 m->swap_only_mode.store(1, std::memory_order_relaxed);
             m->capture_frame(val);
         }
